@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Command visibility",
-    "description": "Lets client plugins hide selected command cards from the conversation UI; disabling this plugin restores them."
+    "description": "Lets other DSH plugins declare commands to hide, hides their cards and output from the conversation UI, and serves as an optional prerequisite."
   }
 }
