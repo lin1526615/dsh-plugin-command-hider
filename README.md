@@ -6,6 +6,10 @@
 > `0.2.2-rc.5`. It hides selected slash-command cards from the conversation UI and
 > restores them when disabled.
 
+### Credits
+
+Made by [Zero_linofe](https://github.com/lin1526615) with DSH vibe coding.
+
 This plugin exists so other DSH plugins can register commands that are **internal UI
 transport**, not conversation content. If the plugin is disabled or uninstalled, the
 commands become visible again; nothing is deleted from the session log.
