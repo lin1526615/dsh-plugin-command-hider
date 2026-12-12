@@ -1,19 +1,31 @@
-# 命令可见性（dsh-plugin-command-hider）
+# Command Visibility for DeepSeek Harness
 
-> 可选前置插件：让其它 DSH 客户端插件把**指定命令的命令卡片**从对话 UI 隐藏。
-> 禁用/卸载本插件后，命令卡片自动恢复（命令事件仍完整保存在会话日志中）。
+[English](README.md) | [中文](README.zh.md)
 
-## 能力
+> **Status: early development.** A small client-side companion plugin for DSH
+> `0.2.2-rc.5`. It hides selected slash-command cards from the conversation UI and
+> restores them when disabled.
 
-- 提供客户端服务 `commandHider`；
-- 通过 keyed 插槽 `conversation.chat.commandview` 替换指定命令的渲染器；
-- 命中时返回 `null`，命令卡片与它打印的文本一起从 UI 消失；
-- 可按参数匹配子命令；
-- 不修改命令注册、不修改会话日志、不影响命令执行。
+This plugin exists so other DSH plugins can register commands that are **internal UI
+transport**, not conversation content. If the plugin is disabled or uninstalled, the
+commands become visible again; nothing is deleted from the session log.
 
-## 其它插件如何注册
+---
 
-在客户端插件的 `apply` 中：
+## What it does
+
+- Provides the client-side `commandHider` service.
+- Replaces the renderer for a command through the keyed
+  `conversation.chat.commandview` slot.
+- When a registration matches a command node, the renderer returns `null`, so the
+  command card and its printed output disappear from the conversation.
+- Registrations are plugin effects. Disabling this plugin releases them and DSH falls
+  back to the generic command card.
+- Commands are still executed and logged normally; this is presentation only.
+
+## Registering a command from another plugin
+
+In another plugin's **client** `apply`:
 
 ```js
 ctx.inject(['commandHider'], (scope) => {
@@ -24,7 +36,7 @@ ctx.inject(['commandHider'], (scope) => {
 });
 ```
 
-按子命令隐藏（需要命令记录 input）：
+Hide only a subcommand that records its input:
 
 ```js
 scope.commandHider.hideCommand('something', {
@@ -32,31 +44,81 @@ scope.commandHider.hideCommand('something', {
 });
 ```
 
-`hideCommand` 返回 disposer；注册可以重复，全部移除后该命令的插槽注册会被释放。
+`hideCommand` returns a disposer. Multiple registrations per command are allowed; when
+the last one is removed, the command's slot registration is released.
 
-## 限制
+Object form:
 
-- **不能隐藏 `/` 菜单里的命令**：DSH 的 Host 命令目录没有可见性字段；
-  `ctx.commandUi` 的 `available()` 只作用于客户端贡献，Host 命令同名贡献会直接冲突。
-- 隐藏命令卡片后，Chat 仍会渲染命令节点的外层容器（`CommandNodeView` 的 `callRow`），
-  因此对话流可能保留几像素的空行/间距。要完全无布局占用，应让命令本身不产生节点
-  （例如改用客户端 action + Host HTTP 路由），而不是隐藏已产生的节点。
-
-- 只是 UI 呈现隐藏：session log、导出、原始事件仍含命令；
-- 一个命令一旦被注册，其渲染器会被替换；如果只隐藏部分参数，非隐藏参数由本插件的简易回退卡片显示（不是官方通用卡片）；
-- 只能由**客户端插件**注册；纯 Host 插件没有客户端半边时无法注册；
-- 命令必须已注册；命令名要明确给出，没有通配符。
-
-## 安装/验证
-
-本仓库是普通 DSH bundle：
-
+```js
+scope.commandHider.register({
+  command: 'something',
+  match: (args, node) => args.startsWith('de-watch'),
+});
 ```
+
+## How it works
+
+The DSH Chat layer renders command nodes through:
+
+```text
+CommandNodeView
+└── conversation.chat.commandview (keyed by command name)
+```
+
+The keyed slot supports replacement by command name. Returning `null` from the replaced
+component hides the card. Because slot contributions are owned by plugin effects,
+disabling the plugin restores the default renderer automatically.
+
+## Limitations
+
+- **It cannot hide commands from the `/` menu.** The DSH host command catalog has no
+  visibility flag, and `ctx.commandUi` only offers client-side contributions and
+  decorations; a host-name collision fails loudly.
+- **The chat node wrapper remains.** `CommandNodeView` still renders its `callRow`
+  container, so a few pixels of spacing may remain. To eliminate layout entirely, make
+  the action avoid producing a command node — for example, use a client action plus an
+  authenticated Host HTTP route.
+- Session logs, exports, and raw events still contain the command. This is not a
+  confidentiality mechanism.
+- A command registration replaces that command's renderer for **all** invocations. When
+  hiding only some arguments, the fallback card in this plugin is intentionally minimal,
+  not the official command card.
+- Only **client plugins** can register hidden commands. A Host-only plugin with no client
+  half has no registration path yet.
+- Command names must be known; there is no wildcard.
+
+## Installation
+
+This is a local DSH bundle, not an npm package.
+
+1. Install DSH `0.2.2-rc.5` or a compatible version.
+2. Open **Plugins → Add plugin** and select this repository directory.
+3. Refresh or restart the Web UI if the client half does not reload automatically.
+4. Install the plugin that will call `hideCommand`.
+
+## Development
+
+Plain ESM JavaScript, no build step, no runtime dependencies.
+
+```sh
+npm test
+```
+
+The test script currently performs syntax checks for the Host and client entries. The
+service was also exercised with a client mock during development.
+
+## Layout
+
+```text
 dsh-plugin-command-hider/
 ├── package.json
 ├── cordis.patch.yml
 ├── locale/{zh,en}.json
-└── src/{index.js, client/index.js}
+└── src/
+    ├── index.js          # empty Host apply; bundle presence only
+    └── client/index.js   # commandHider service and keyed renderer
 ```
 
-安装到 profile 后，在其它插件的客户端代码里注入 `commandHider` 即可。
+## License
+
+MIT
