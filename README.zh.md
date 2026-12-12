@@ -20,8 +20,8 @@
 ```js
 ctx.inject(['commandHider'], (scope) => {
   scope.effect(
-    () => scope.commandHider.hideCommand('git-channel'),
-    'hide git-channel command',
+    () => scope.commandHider.hideCommand('internal-command'),
+    'hide internal command',
   );
 });
 ```
