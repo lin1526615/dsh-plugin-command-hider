@@ -1,0 +1,9 @@
+# dsh-plugin-command-hider —— DSH bundle patch
+#
+# 可选前置：其它客户端插件可通过 commandHider 服务注册需要隐藏的命令。
+# 本插件没有工具、没有 Host 行为，只提供浏览器端插槽渲染替换。
+
+- insert:
+    - id: command-hider
+      name: dsh-plugin-command-hider
+      config: {}

@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Command visibility",
+    "description": "Lets client plugins hide selected command cards from the conversation UI; disabling this plugin restores them."
+  }
+}

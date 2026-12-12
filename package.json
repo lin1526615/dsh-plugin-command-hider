@@ -1,0 +1,26 @@
+{
+  "name": "dsh-plugin-command-hider",
+  "version": "0.0.1",
+  "private": true,
+  "description": "DSH 命令可见性：允许其它客户端插件注册需要从对话 UI 隐藏的命令；禁用后恢复显示。",
+  "type": "module",
+  "main": "src/index.js",
+  "exports": {
+    ".": "./src/index.js",
+    "./client": "./src/client/index.js",
+    "./locale/*.json": "./locale/*.json"
+  },
+  "files": [
+    "src",
+    "cordis.patch.yml",
+    "locale"
+  ],
+  "scripts": {
+    "test": "node --check src/index.js && node --check src/client/index.js"
+  },
+  "dsh": {
+    "bundle": { "patch": "./cordis.patch.yml" },
+    "client": { "platform": "web" }
+  },
+  "license": "MIT"
+}
